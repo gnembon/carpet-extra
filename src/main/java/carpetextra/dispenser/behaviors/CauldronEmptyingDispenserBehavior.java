@@ -1,6 +1,8 @@
 package carpetextra.dispenser.behaviors;
 
 import carpetextra.dispenser.DispenserBehaviorHelper;
+import net.minecraft.block.dispenser.DispenserBehavior;
+import com.mojang.serialization.MapCodec;
 import net.minecraft.block.AbstractCauldronBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
@@ -18,8 +20,7 @@ import net.minecraft.world.event.GameEvent;
 
 public class CauldronEmptyingDispenserBehavior extends DispenserBehaviorHelper {
     @Override
-    protected ItemStack dispenseSilently(BlockPointer pointer, ItemStack stack) {
-        this.setSuccess(true);
+    public DispenserBehavior.Result dispenseSilently(BlockPointer pointer, ItemStack stack) {
         ServerWorld world = pointer.world();
         BlockPos frontBlockPos = pointer.pos().offset(pointer.state().get(DispenserBlock.FACING));
         BlockState frontBlockState = world.getBlockState(frontBlockPos);
@@ -30,23 +31,22 @@ public class CauldronEmptyingDispenserBehavior extends DispenserBehaviorHelper {
             // lava
             if(frontBlock == Blocks.LAVA_CAULDRON) {
                 setCauldron(world, frontBlockPos, SoundEvents.ITEM_BUCKET_FILL_LAVA);
-                return this.addOrDispense(pointer, stack, new ItemStack(Items.LAVA_BUCKET));
+                return DispenserBehavior.Result.consume(this.addOrDispense(pointer, stack, new ItemStack(Items.LAVA_BUCKET)));
             }
             // water
             else if(frontBlock == Blocks.WATER_CAULDRON) {
                 setCauldron(world, frontBlockPos, SoundEvents.ITEM_BUCKET_FILL);
-                return this.addOrDispense(pointer, stack, new ItemStack(Items.WATER_BUCKET));
+                return DispenserBehavior.Result.consume(this.addOrDispense(pointer, stack, new ItemStack(Items.WATER_BUCKET)));
             }
             // powder snow
             else if(frontBlock == Blocks.POWDER_SNOW_CAULDRON) {
                 setCauldron(world, frontBlockPos, SoundEvents.ITEM_BUCKET_FILL_POWDER_SNOW);
-                return this.addOrDispense(pointer, stack, new ItemStack(Items.POWDER_SNOW));
+                return DispenserBehavior.Result.consume(this.addOrDispense(pointer, stack, new ItemStack(Items.POWDER_SNOW)));
             }
         }
 
         // fail to dispense
-        this.setSuccess(false);
-        return stack;
+        return DispenserBehavior.Result.fail();
     }
 
     // set cauldron, play sound, emit game event
@@ -54,5 +54,11 @@ public class CauldronEmptyingDispenserBehavior extends DispenserBehaviorHelper {
         world.setBlockState(pos, Blocks.CAULDRON.getDefaultState());
         world.playSound(null, pos, soundEvent, SoundCategory.BLOCKS, 1.0F, 1.0F);
         world.emitGameEvent(null, GameEvent.FLUID_PICKUP, pos);
+    }
+
+
+    @Override
+    public MapCodec<CauldronEmptyingDispenserBehavior> getCodec() {
+        return MapCodec.unit(this);
     }
 }

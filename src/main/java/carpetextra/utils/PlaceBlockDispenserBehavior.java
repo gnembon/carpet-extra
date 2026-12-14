@@ -3,7 +3,9 @@ package carpetextra.utils;
 import carpetextra.CarpetExtraSettings;
 
 import net.minecraft.block.*;
+import net.minecraft.block.dispenser.DispenserBehavior;
 import net.minecraft.block.dispenser.ItemDispenserBehavior;
+import com.mojang.serialization.MapCodec;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.block.enums.BlockHalf;
 import net.minecraft.block.enums.SlabType;
@@ -13,7 +15,7 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemPlacementContext;
 import net.minecraft.item.ItemStack;
 import net.minecraft.registry.tag.BlockTags;
-import net.minecraft.sound.BlockSoundGroup;
+import net.minecraft.block.BlockSoundSet;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.state.property.Properties;
 import net.minecraft.state.property.Property;
@@ -28,14 +30,14 @@ import net.minecraft.world.World;
 
 import java.util.Collection;
 
-public class PlaceBlockDispenserBehavior  extends ItemDispenserBehavior {
+public class PlaceBlockDispenserBehavior  implements DispenserBehavior {
     private static final PlaceBlockDispenserBehavior instance = new PlaceBlockDispenserBehavior();
     public static PlaceBlockDispenserBehavior getInstance() {return instance;}
     @Override
-    public ItemStack dispenseSilently(BlockPointer blockPointer, ItemStack itemStack) {
+    public DispenserBehavior.Result dispenseSilently(BlockPointer blockPointer, ItemStack itemStack) {
         Item item = itemStack.getItem();
         if (!CarpetExtraSettings.dispenserPlacesBlocks || !(item instanceof BlockItem)) {
-            return super.dispenseSilently(blockPointer, itemStack);
+            return ItemDispenserBehavior.INSTANCE.dispenseSilently(blockPointer, itemStack);
         }
         Block block = ((BlockItem) item).getBlock();
 
@@ -66,16 +68,16 @@ public class PlaceBlockDispenserBehavior  extends ItemDispenserBehavior {
             };
             ActionResult result = ((BlockItem) item).place(ipc);
             if (result.isAccepted()) {
-                return itemStack;
+                return DispenserBehavior.Result.consume(itemStack);
             } else {
-                return super.dispenseSilently(blockPointer, itemStack);
+                return ItemDispenserBehavior.INSTANCE.dispenseSilently(blockPointer, itemStack);
             }
         }
 
         pos = pos.offset(facing);
 
         BlockState state = block.getDefaultState();
-        if (state == null) return super.dispenseSilently(blockPointer, itemStack);
+        if (state == null) return ItemDispenserBehavior.INSTANCE.dispenseSilently(blockPointer, itemStack);
         Collection<Property<?>> properties = state.getProperties();
 
         if (block instanceof StairsBlock) {
@@ -129,15 +131,16 @@ public class PlaceBlockDispenserBehavior  extends ItemDispenserBehavior {
             if (currentFluidState.isStill() && block instanceof FluidFillable) {
                 ((FluidFillable) block).tryFillWithFluid(world, pos, state, currentFluidState);
             }
-            BlockSoundGroup soundType = state.getSoundGroup();
-            world.playSound(null, pos, soundType.getPlaceSound(), SoundCategory.BLOCKS, (soundType.getVolume() + 1.0F / 2.0F), soundType.getPitch() * 0.8F);
+            BlockSoundSet soundSet = state.getSoundGroupOrEmpty(world);
+            BlockPos soundPos = pos;
+            soundSet.placeSound().ifPresent(sound -> world.playSound(null, soundPos.getX(), soundPos.getY(), soundPos.getZ(), sound, SoundCategory.BLOCKS, (soundSet.volume() + 1.0F) / 2.0F, soundSet.pitch() * 0.8F));
             if (blockWasPlaced) {
                 itemStack.decrement(1);
-                return itemStack;
+                return DispenserBehavior.Result.consume(itemStack);
             }
         }
 
-        return super.dispenseSilently(blockPointer, itemStack);
+        return ItemDispenserBehavior.INSTANCE.dispenseSilently(blockPointer, itemStack);
     }
 
     public static boolean canPlace(Block block) {
@@ -151,5 +154,10 @@ public class PlaceBlockDispenserBehavior  extends ItemDispenserBehavior {
     private static boolean usePlacementContext(Item item, Block block) {
         return item.getClass() != BlockItem.class || block instanceof SeaPickleBlock || block instanceof TurtleEggBlock ||
                block instanceof SeagrassBlock || block instanceof KelpBlock || block instanceof AbstractCoralBlock;
+    }
+
+    @Override
+    public MapCodec<PlaceBlockDispenserBehavior> getCodec() {
+        return MapCodec.unit(this);
     }
 }

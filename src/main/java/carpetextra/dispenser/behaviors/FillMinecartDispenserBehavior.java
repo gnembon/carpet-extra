@@ -3,7 +3,8 @@ package carpetextra.dispenser.behaviors;
 import java.util.List;
 
 import net.minecraft.block.DispenserBlock;
-import net.minecraft.block.dispenser.FallibleItemDispenserBehavior;
+import net.minecraft.block.dispenser.DispenserBehavior;
+import com.mojang.serialization.MapCodec;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.EntityTypes;
 import net.minecraft.entity.SpawnReason;
@@ -16,7 +17,7 @@ import net.minecraft.util.math.BlockPointer;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 
-public class FillMinecartDispenserBehavior extends FallibleItemDispenserBehavior {
+public class FillMinecartDispenserBehavior implements DispenserBehavior {
     private final EntityType<? extends AbstractMinecartEntity> MINECART_TYPE;
 
     public FillMinecartDispenserBehavior(EntityType<? extends AbstractMinecartEntity> minecartType) {
@@ -24,8 +25,7 @@ public class FillMinecartDispenserBehavior extends FallibleItemDispenserBehavior
     }
 
     @Override
-    protected ItemStack dispenseSilently(BlockPointer pointer, ItemStack stack) {
-        this.setSuccess(true);
+    public DispenserBehavior.Result dispenseSilently(BlockPointer pointer, ItemStack stack) {
         ServerWorld world = pointer.world();
         BlockPos frontBlockPos = pointer.pos().offset(pointer.state().get(DispenserBlock.FACING));
         Box frontBlockBox = new Box(frontBlockPos);
@@ -36,7 +36,8 @@ public class FillMinecartDispenserBehavior extends FallibleItemDispenserBehavior
         if(!minecarts.isEmpty()) {
             // choose a random minecart in front of dispenser to fill
             MinecartEntity oldMinecart = minecarts.get(world.getRandom().nextInt(minecarts.size()));
-            AbstractMinecartEntity newMinecart = AbstractMinecartEntity.create(world, oldMinecart.getX(), oldMinecart.getY(), oldMinecart.getZ(), this.MINECART_TYPE, SpawnReason.DISPENSER, ItemStack.EMPTY, null);
+            AbstractMinecartEntity newMinecart = (AbstractMinecartEntity) this.MINECART_TYPE.create(world, SpawnReason.DISPENSER);
+            newMinecart.setPosition(oldMinecart.getX(), oldMinecart.getY(), oldMinecart.getZ());
 
             // Copy data from original minecart to new minecart
             // Possibly missing some things to copy here. Add more if needed
@@ -53,11 +54,16 @@ public class FillMinecartDispenserBehavior extends FallibleItemDispenserBehavior
 
             // decrement item and return
             stack.decrement(1);
-            return stack;
+            return DispenserBehavior.Result.consume(stack);
         }
 
         // fail to dispense
-        this.setSuccess(false);
-        return stack;
+        return DispenserBehavior.Result.fail();
+    }
+
+
+    @Override
+    public MapCodec<FillMinecartDispenserBehavior> getCodec() {
+        return MapCodec.unit(this);
     }
 }

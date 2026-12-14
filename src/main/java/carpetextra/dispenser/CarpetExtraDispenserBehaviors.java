@@ -1,7 +1,5 @@
 package carpetextra.dispenser;
 
-import java.util.Map;
-
 import carpetextra.CarpetExtraSettings;
 import carpetextra.dispenser.behaviors.BlazePowderDispenserBehavior;
 import carpetextra.dispenser.behaviors.CarvePumpkinDispenserBehavior;
@@ -36,9 +34,8 @@ import net.minecraft.entity.passive.AnimalEntity;
 import net.minecraft.entity.passive.CowEntity;
 import net.minecraft.entity.passive.GoatEntity;
 import net.minecraft.entity.passive.MooshroomEntity;
-import net.minecraft.item.AxeItem;
+import carpetextra.helpers.BlockTransformHelper;
 import net.minecraft.item.BoatItem;
-import net.minecraft.item.HoeItem;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -94,7 +91,7 @@ public class CarpetExtraDispenserBehaviors {
     // this checks conditions such as the item and certain block or entity being in front of the dispenser to decide which rule to return
     // if the conditions for the rule match, it returns the instance of the dispenser behavior
     // returns null to fallback to vanilla (or another mod's) behavior for the given item
-    public static DispenserBehavior getCustomDispenserBehavior(ServerWorld world, BlockPos pos, BlockPointer pointer, DispenserBlockEntity dispenserBlockEntity, ItemStack stack, Map<Item, DispenserBehavior> VANILLA_BEHAVIORS) {
+    public static DispenserBehavior getCustomDispenserBehavior(ServerWorld world, BlockPos pos, BlockPointer pointer, DispenserBlockEntity dispenserBlockEntity, ItemStack stack) {
         Item item = stack.getItem();
         Direction dispenserFacing = pointer.state().get(DispenserBlock.FACING);
         BlockPos frontBlockPos = pos.offset(dispenserFacing);
@@ -193,19 +190,19 @@ public class CarpetExtraDispenserBehaviors {
         }
 
         // dispensersStripBlocks
-        if(CarpetExtraSettings.dispensersStripBlocks && item instanceof AxeItem && (StripBlocksDispenserBehavior.canStrip(frontBlock) || StripBlocksDispenserBehavior.isStripResult(frontBlock))) {
+        if(CarpetExtraSettings.dispensersStripBlocks && stack.isIn(net.minecraft.registry.tag.ItemTags.AXES) && (BlockTransformHelper.canTransform(world, frontBlockPos, stack) || StripBlocksDispenserBehavior.isStripResult(frontBlock))) {
             return STRIP_BLOCK;
         }
 
         // dispensersTillSoil
-        if(CarpetExtraSettings.dispensersTillSoil && item instanceof HoeItem) {
+        if(CarpetExtraSettings.dispensersTillSoil && stack.isIn(net.minecraft.registry.tag.ItemTags.HOES)) {
             // check block in front of dispenser and one block down
             for(int i = 0; i < 2; i++) {
                 BlockPos hoeBlockPos = frontBlockPos.down(i);
                 Block hoeBlock = world.getBlockState(hoeBlockPos).getBlock();
 
                 // check if block is in tilled blocks, or is farmland (to prevent hoe being dispensed when you don't want it to)
-                if(TillSoilDispenserBehavior.TILLED_BLOCKS.contains(hoeBlock) || hoeBlock == Blocks.FARMLAND) {
+                if(BlockTransformHelper.canTransform(world, hoeBlockPos, stack) || hoeBlock == Blocks.FARMLAND) {
                     return TILL_SOIL;
                 }
             }

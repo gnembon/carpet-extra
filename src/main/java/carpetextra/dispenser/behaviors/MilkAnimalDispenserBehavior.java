@@ -3,6 +3,8 @@ package carpetextra.dispenser.behaviors;
 import java.util.List;
 
 import carpetextra.dispenser.DispenserBehaviorHelper;
+import net.minecraft.block.dispenser.DispenserBehavior;
+import com.mojang.serialization.MapCodec;
 import net.minecraft.block.DispenserBlock;
 import net.minecraft.entity.EntityTypes;
 import net.minecraft.entity.passive.AnimalEntity;
@@ -21,8 +23,7 @@ import net.minecraft.util.math.Box;
 
 public class MilkAnimalDispenserBehavior extends DispenserBehaviorHelper {
     @Override
-    protected ItemStack dispenseSilently(BlockPointer pointer, ItemStack stack) {
-        this.setSuccess(true);
+    public DispenserBehavior.Result dispenseSilently(BlockPointer pointer, ItemStack stack) {
         ServerWorld world = pointer.world();
         BlockPos frontBlockPos = pointer.pos().offset(pointer.state().get(DispenserBlock.FACING));
 
@@ -37,12 +38,11 @@ public class MilkAnimalDispenserBehavior extends DispenserBehaviorHelper {
             world.playSound(null, frontBlockPos, getMilkSound(milkAnimal), SoundCategory.NEUTRAL, 1.0F, 1.0F);
 
             // add or dispense milk bucket stack
-            return this.addOrDispense(pointer, stack, new ItemStack(Items.MILK_BUCKET));
+            return DispenserBehavior.Result.consume(this.addOrDispense(pointer, stack, new ItemStack(Items.MILK_BUCKET)));
         }
 
         // fail to dispense
-        this.setSuccess(false);
-        return stack;
+        return DispenserBehavior.Result.fail();
     }
 
     private static SoundEvent getMilkSound(AnimalEntity animal) {
@@ -50,5 +50,11 @@ public class MilkAnimalDispenserBehavior extends DispenserBehaviorHelper {
             return ((GoatEntity) animal).isScreaming() ? SoundEvents.ENTITY_GOAT_SCREAMING_MILK : SoundEvents.ENTITY_GOAT_MILK;
         }
         return SoundEvents.ENTITY_COW_MILK;
+    }
+
+
+    @Override
+    public MapCodec<MilkAnimalDispenserBehavior> getCodec() {
+        return MapCodec.unit(this);
     }
 }

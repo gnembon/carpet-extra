@@ -30,20 +30,16 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(DropperBlock.class)
-public class DropperBlock_craftingMixin extends DispenserBlock
+@Mixin(DispenserBlock.class)
+public class DispenserBlock_craftingMixin
 {
     @Unique private static final Random rand = new Random();
-    protected DropperBlock_craftingMixin(Settings settings)
+    @Inject(method = "getComparatorOutput", at = @At("HEAD"), cancellable = true)
+    private void getComparatorOutput(BlockState state, World world, BlockPos pos, Direction direction, CallbackInfoReturnable<Integer> cir)
     {
-        super(settings);
-    }
-
-    @Override
-    public int getComparatorOutput(BlockState state, World world, BlockPos pos, Direction direction)
-    {
-        if (CarpetExtraSettings.autoCraftingDropper)
+        if (CarpetExtraSettings.autoCraftingDropper && (Object) this instanceof DropperBlock)
         {
             BlockPos front = pos.offset(world.getBlockState(pos).get(DispenserBlock.FACING));
             if (world.getBlockState(front).getBlock() == Blocks.CRAFTING_TABLE)
@@ -56,11 +52,11 @@ public class DropperBlock_craftingMixin extends DispenserBlock
                     {
                         if (!stack.isEmpty()) filled++;
                     }
-                    return (filled * 15) / 9;
+                    cir.setReturnValue((filled * 15) / 9);
+                    return;
                 }
             }
         }
-        return super.getComparatorOutput(state, world, pos, direction);
     }
 
     @Unique private void spawn(World world, double x, double y, double z, ItemStack stack) {
@@ -78,7 +74,7 @@ public class DropperBlock_craftingMixin extends DispenserBlock
     @Inject(method = "dispense", at = @At("HEAD"), cancellable = true)
     private void tryCraft(ServerWorld world, BlockState state, BlockPos pos, CallbackInfo ci)
     {
-        if (!CarpetExtraSettings.autoCraftingDropper) return;
+        if (!CarpetExtraSettings.autoCraftingDropper || !((Object) this instanceof DropperBlock)) return;
         BlockPos front = pos.offset(world.getBlockState(pos).get(DispenserBlock.FACING));
         if (world.getBlockState(front).getBlock() != Blocks.CRAFTING_TABLE) return;
         DispenserBlockEntity dispenser = (DispenserBlockEntity) world.getBlockEntity(pos);

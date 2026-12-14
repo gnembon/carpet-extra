@@ -27,10 +27,10 @@
   ],
 
   "depends": {
-    "fabricloader": ">=0.16.10",
-    "carpet": ">=26.2",
-    "minecraft": "26.2.x",
-    "java": ">=21"
+    "fabricloader": ">=0.20.0",
+    "carpet": ">=26.4",
+    "minecraft": "26.4.x",
+    "java": ">=25"
   },
   "custom": {
     "modmenu": {
