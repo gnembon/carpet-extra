@@ -4,7 +4,8 @@ import java.util.List;
 
 import carpetextra.fakes.AnimalEntityInterface;
 import net.minecraft.block.DispenserBlock;
-import net.minecraft.block.dispenser.FallibleItemDispenserBehavior;
+import net.minecraft.block.dispenser.DispenserBehavior;
+import com.mojang.serialization.MapCodec;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.EntityTypes;
 import net.minecraft.entity.passive.AnimalEntity;
@@ -18,10 +19,9 @@ import net.minecraft.util.math.BlockPointer;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 
-public class FeedAnimalDispenserBehavior extends FallibleItemDispenserBehavior {
+public class FeedAnimalDispenserBehavior implements DispenserBehavior {
     @Override
-    protected ItemStack dispenseSilently(BlockPointer pointer, ItemStack stack) {
-        this.setSuccess(true);
+    public DispenserBehavior.Result dispenseSilently(BlockPointer pointer, ItemStack stack) {
         ServerWorld world = pointer.world();
         BlockPos frontBlockPos = pointer.pos().offset(pointer.state().get(DispenserBlock.FACING));
         Box frontBlockBox = new Box(frontBlockPos);
@@ -35,13 +35,12 @@ public class FeedAnimalDispenserBehavior extends FallibleItemDispenserBehavior {
         if(!animals.isEmpty()) {
             ItemStack fedStack = tryFeed(animals, stack);
             if(fedStack != null) {
-                return fedStack;
+                return DispenserBehavior.Result.consume(fedStack);
             }
         }
 
         // fail to dispense
-        this.setSuccess(false);
-        return stack;
+        return DispenserBehavior.Result.fail();
     }
 
     private static ItemStack tryFeed(List<AnimalEntity> animals, ItemStack foodStack) {
@@ -103,5 +102,11 @@ public class FeedAnimalDispenserBehavior extends FallibleItemDispenserBehavior {
         }
         // horses/donkeys/mules only breed with golden carrot, golden apple, or enchanted golden apple
         else return (type != EntityTypes.HORSE && type != EntityTypes.DONKEY && type != EntityTypes.MULE) || (item == Items.GOLDEN_CARROT || item == Items.GOLDEN_APPLE || item == Items.ENCHANTED_GOLDEN_APPLE);
+    }
+
+
+    @Override
+    public MapCodec<FeedAnimalDispenserBehavior> getCodec() {
+        return MapCodec.unit(this);
     }
 }

@@ -3,6 +3,8 @@ package carpetextra.dispenser.behaviors;
 import java.util.List;
 
 import carpetextra.dispenser.DispenserBehaviorHelper;
+import net.minecraft.block.dispenser.DispenserBehavior;
+import com.mojang.serialization.MapCodec;
 import carpetextra.mixins.MooshroomEntity_StatusEffectAccessorMixin;
 import net.minecraft.block.DispenserBlock;
 import net.minecraft.component.DataComponentTypes;
@@ -22,8 +24,7 @@ import net.minecraft.util.math.Box;
 
 public class MilkMooshroomDispenserBehavior extends DispenserBehaviorHelper {
     @Override
-    protected ItemStack dispenseSilently(BlockPointer pointer, ItemStack stack) {
-        this.setSuccess(true);
+    public DispenserBehavior.Result dispenseSilently(BlockPointer pointer, ItemStack stack) {
         ServerWorld world = pointer.world();
         BlockPos frontBlockPos = pointer.pos().offset(pointer.state().get(DispenserBlock.FACING));
         Box frontBlockBox = new Box(frontBlockPos);
@@ -44,12 +45,11 @@ public class MilkMooshroomDispenserBehavior extends DispenserBehaviorHelper {
             world.playSound(null, frontBlockPos, stewMilkSound, SoundCategory.NEUTRAL, 1.0F, 1.0F);
 
             // add or dispense stew
-            return this.addOrDispense(pointer, stack, stewStack);
+            return DispenserBehavior.Result.consume(this.addOrDispense(pointer, stack, stewStack));
         }
 
         // fail to dispense
-        this.setSuccess(false);
-        return stack;
+        return DispenserBehavior.Result.fail();
     }
 
     private static ItemStack getStewType(List<MooshroomEntity> mooshrooms) {
@@ -72,5 +72,11 @@ public class MilkMooshroomDispenserBehavior extends DispenserBehaviorHelper {
 
         // return regular mushroom stew if no stew effects exist
         return new ItemStack(Items.MUSHROOM_STEW);
+    }
+
+
+    @Override
+    public MapCodec<MilkMooshroomDispenserBehavior> getCodec() {
+        return MapCodec.unit(this);
     }
 }

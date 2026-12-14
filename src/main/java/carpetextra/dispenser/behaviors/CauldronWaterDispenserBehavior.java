@@ -1,6 +1,8 @@
 package carpetextra.dispenser.behaviors;
 
 import carpetextra.dispenser.DispenserBehaviorHelper;
+import net.minecraft.block.dispenser.DispenserBehavior;
+import com.mojang.serialization.MapCodec;
 import net.minecraft.block.AbstractCauldronBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
@@ -28,8 +30,7 @@ import net.minecraft.world.event.GameEvent;
 
 public class CauldronWaterDispenserBehavior extends DispenserBehaviorHelper {
     @Override
-    protected ItemStack dispenseSilently(BlockPointer pointer, ItemStack stack) {
-        this.setSuccess(true);
+    public DispenserBehavior.Result dispenseSilently(BlockPointer pointer, ItemStack stack) {
         Item item = stack.getItem();
         ServerWorld world = pointer.world();
         BlockPos frontBlockPos = pointer.pos().offset(pointer.state().get(DispenserBlock.FACING));
@@ -46,14 +47,14 @@ public class CauldronWaterDispenserBehavior extends DispenserBehaviorHelper {
                     setCauldron(world, frontBlockPos, cauldronState, SoundEvents.ITEM_BOTTLE_EMPTY, GameEvent.FLUID_PLACE);
 
                     // return glass bottle
-                    return this.addOrDispense(pointer, stack, new ItemStack(Items.GLASS_BOTTLE));
+                    return DispenserBehavior.Result.consume(this.addOrDispense(pointer, stack, new ItemStack(Items.GLASS_BOTTLE)));
                 }
             }
             else if (item == Items.GLASS_BOTTLE) {
                 // decrease cauldron level
                 LeveledCauldronBlock.decrementFluidLevel(frontBlockState, world, frontBlockPos);
                 // return water bottle
-                return this.addOrDispense(pointer, stack, PotionContentsComponent.createStack(Items.POTION, Potions.WATER));
+                return DispenserBehavior.Result.consume(this.addOrDispense(pointer, stack, PotionContentsComponent.createStack(Items.POTION, Potions.WATER)));
             }
             else if (Block.getBlockFromItem(item) instanceof ShulkerBoxBlock) {
                 // make sure item isn't plain shulker box
@@ -64,7 +65,7 @@ public class CauldronWaterDispenserBehavior extends DispenserBehaviorHelper {
                     ItemStack undyedShulkerBox = stack.copyComponentsToNewStack(Blocks.SHULKER_BOX, 1);
 
                     // return undyed shulker box
-                    return this.addOrDispense(pointer, stack, undyedShulkerBox);
+                    return DispenserBehavior.Result.consume(this.addOrDispense(pointer, stack, undyedShulkerBox));
                 }
             }
             if (stack.isIn(ItemTags.CAULDRON_CAN_REMOVE_DYE)) {
@@ -75,7 +76,7 @@ public class CauldronWaterDispenserBehavior extends DispenserBehaviorHelper {
                     // remove color
                     stack.remove(DataComponentTypes.DYED_COLOR);
                     // return undyed item
-                    return stack;
+                    return DispenserBehavior.Result.consume(stack);
                 }
             }
             else if (item instanceof BannerItem) {
@@ -90,7 +91,7 @@ public class CauldronWaterDispenserBehavior extends DispenserBehaviorHelper {
                     // remove layer from banner
                     cleanedBanner.set(DataComponentTypes.BANNER_PATTERNS, bannerPatterns.withoutTopLayer());
                     // return cleaned banner
-                    return this.addOrDispense(pointer, stack, cleanedBanner);
+                    return DispenserBehavior.Result.consume(this.addOrDispense(pointer, stack, cleanedBanner));
                 }
             }
         }
@@ -100,12 +101,11 @@ public class CauldronWaterDispenserBehavior extends DispenserBehaviorHelper {
             setCauldron(world, frontBlockPos, cauldronState, SoundEvents.ITEM_BOTTLE_EMPTY, GameEvent.FLUID_PLACE);
 
             // return glass bottle
-            return this.addOrDispense(pointer, stack, new ItemStack(Items.GLASS_BOTTLE));
+            return DispenserBehavior.Result.consume(this.addOrDispense(pointer, stack, new ItemStack(Items.GLASS_BOTTLE)));
         }
 
         // fail to dispense
-        this.setSuccess(false);
-        return stack;
+        return DispenserBehavior.Result.fail();
     }
 
     // set cauldron, play sound, emit game event
@@ -136,5 +136,11 @@ public class CauldronWaterDispenserBehavior extends DispenserBehaviorHelper {
             return stack.getComponents().contains(DataComponentTypes.DYED_COLOR);
         }
         return false;
+    }
+
+
+    @Override
+    public MapCodec<CauldronWaterDispenserBehavior> getCodec() {
+        return MapCodec.unit(this);
     }
 }

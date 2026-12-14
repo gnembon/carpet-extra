@@ -1,11 +1,12 @@
 package carpetextra.dispenser.behaviors;
 
-import carpetextra.mixins.BoatItemAccessorMixin;
+import net.minecraft.entity.TypedEntityData;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.DispenserBlock;
-import net.minecraft.block.dispenser.FallibleItemDispenserBehavior;
+import net.minecraft.block.dispenser.DispenserBehavior;
+import com.mojang.serialization.MapCodec;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.SpawnReason;
 import net.minecraft.entity.vehicle.AbstractBoatEntity;
@@ -17,16 +18,15 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 
-public class PlaceBoatOnIceDispenserBehavior extends FallibleItemDispenserBehavior {
+public class PlaceBoatOnIceDispenserBehavior implements DispenserBehavior {
 
     @Override
-    public ItemStack dispenseSilently(BlockPointer pointer, ItemStack stack) {
-        this.setSuccess(true);
+    public DispenserBehavior.Result dispenseSilently(BlockPointer pointer, ItemStack stack) {
         ServerWorld world = pointer.world();
         Direction facing = pointer.state().get(DispenserBlock.FACING);
         
-        BoatItemAccessorMixin boatInfo = (BoatItemAccessorMixin) stack.getItem();
-        EntityType<? extends AbstractBoatEntity> boatType = boatInfo.getType();
+        @SuppressWarnings("unchecked")
+        EntityType<? extends AbstractBoatEntity> boatType = (EntityType<? extends AbstractBoatEntity>) TypedEntityData.fromStack(stack);
 
         Vec3d vec3d = pointer.centerPos();
         double d = 0.5625 + boatType.getWidth() / 2.0;
@@ -47,11 +47,16 @@ public class PlaceBoatOnIceDispenserBehavior extends FallibleItemDispenserBehavi
 
             world.spawnEntity(boatEntity);
             stack.decrement(1);
-            return stack;
+            return DispenserBehavior.Result.consume(stack);
         }
 
         // fail to dispense
-        this.setSuccess(false);
-        return stack;
+        return DispenserBehavior.Result.fail();
+    }
+
+
+    @Override
+    public MapCodec<PlaceBoatOnIceDispenserBehavior> getCodec() {
+        return MapCodec.unit(this);
     }
 }

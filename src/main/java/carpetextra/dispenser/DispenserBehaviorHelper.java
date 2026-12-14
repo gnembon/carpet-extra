@@ -1,10 +1,11 @@
 package carpetextra.dispenser;
 
-import net.minecraft.block.dispenser.FallibleItemDispenserBehavior;
+import net.minecraft.block.dispenser.DispenserBehavior;
+import net.minecraft.block.dispenser.ItemDispenserBehavior;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.BlockPointer;
 
-public abstract class DispenserBehaviorHelper extends FallibleItemDispenserBehavior {
+public abstract class DispenserBehaviorHelper implements DispenserBehavior {
     // adds new stack to dispenser inventory or dispenses if inventory is full
     protected ItemStack addOrDispense(BlockPointer pointer, ItemStack originalStack, ItemStack newStack) {
         // removes item from original stack
@@ -17,7 +18,7 @@ public abstract class DispenserBehaviorHelper extends FallibleItemDispenserBehav
         if (!pointer.blockEntity().addToFirstFreeSlot(newStack).isEmpty()) {
             // if the newStack still contains items, then the addToFirstFreeSlot()
             // did not drain the stack fully -> there are items left to be dispensed
-            super.dispenseSilently(pointer, newStack);
+            ItemDispenserBehavior.INSTANCE.dispenseSilently(pointer, newStack);
         }
         return originalStack;
     }

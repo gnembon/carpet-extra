@@ -1,5 +1,6 @@
 package carpetextra.commands;
 
+import carpet.utils.CommandHelper;
 import carpetextra.CarpetExtraSettings;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -13,16 +14,18 @@ public class PingCommand
 {
     public static void register(CommandDispatcher<ServerCommandSource> dispatcher)
     {
+        // 26.4 requires a native permission check instead of a plain lambda in requires()
         LiteralArgumentBuilder<ServerCommandSource> command = literal("ping").
-                requires( (source) -> CarpetExtraSettings.commandPing && source.isExecutedByPlayer()).
-                        executes( c ->
-                        {
-                            ServerPlayerEntity player = c.getSource().getPlayer();
-                            int ping = player.networkHandler.getLatency();
-                            c.getSource().sendFeedback(() -> Text.literal("Your ping is: " + ping + " ms"), false);
-                            return 1;
-                        });
-        
+                requires(CommandHelper.requireCondition(() -> CarpetExtraSettings.commandPing)).
+                executes( c ->
+                {
+                    if (!c.getSource().isExecutedByPlayer()) return 0;
+                    ServerPlayerEntity player = c.getSource().getPlayer();
+                    int ping = player.networkHandler.getLatency();
+                    c.getSource().sendFeedback(() -> Text.literal("Your ping is: " + ping + " ms"), false);
+                    return 1;
+                });
+
         dispatcher.register(command);
     }
 }

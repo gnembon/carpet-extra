@@ -5,7 +5,8 @@ import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.CarvedPumpkinBlock;
 import net.minecraft.block.DispenserBlock;
-import net.minecraft.block.dispenser.FallibleItemDispenserBehavior;
+import net.minecraft.block.dispenser.DispenserBehavior;
+import com.mojang.serialization.MapCodec;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.server.world.ServerWorld;
@@ -16,10 +17,9 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.world.event.GameEvent;
 
-public class CarvePumpkinDispenserBehavior extends FallibleItemDispenserBehavior {
+public class CarvePumpkinDispenserBehavior implements DispenserBehavior {
     @Override
-    protected ItemStack dispenseSilently(BlockPointer pointer, ItemStack stack) {
-        this.setSuccess(true);
+    public DispenserBehavior.Result dispenseSilently(BlockPointer pointer, ItemStack stack) {
         ServerWorld world = pointer.world();
         Direction dispenserFacing = pointer.state().get(DispenserBlock.FACING);
         BlockPos frontBlockPos = pointer.pos().offset(dispenserFacing);
@@ -43,11 +43,16 @@ public class CarvePumpkinDispenserBehavior extends FallibleItemDispenserBehavior
             // damage shears, remove if broken
             stack.damage(1, world, null, (_) -> stack.setCount(0));
 
-            return stack;
+            return DispenserBehavior.Result.consume(stack);
         }
 
         // fail to dispense
-        this.setSuccess(false);
-        return stack;
+        return DispenserBehavior.Result.fail();
+    }
+
+
+    @Override
+    public MapCodec<CarvePumpkinDispenserBehavior> getCodec() {
+        return MapCodec.unit(this);
     }
 }

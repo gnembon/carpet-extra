@@ -6,7 +6,8 @@ import java.util.Optional;
 import carpetextra.mixins.MooshroomEntity_StatusEffectAccessorMixin;
 import net.minecraft.block.DispenserBlock;
 import net.minecraft.block.SuspiciousStewIngredient;
-import net.minecraft.block.dispenser.FallibleItemDispenserBehavior;
+import net.minecraft.block.dispenser.DispenserBehavior;
+import com.mojang.serialization.MapCodec;
 import net.minecraft.component.type.SuspiciousStewEffectsComponent;
 import net.minecraft.entity.EntityTypes;
 import net.minecraft.entity.passive.MooshroomEntity;
@@ -21,10 +22,9 @@ import net.minecraft.util.math.BlockPointer;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 
-public class FeedMooshroomDispenserBehavior extends FallibleItemDispenserBehavior {
+public class FeedMooshroomDispenserBehavior implements DispenserBehavior {
     @Override
-    protected ItemStack dispenseSilently(BlockPointer pointer, ItemStack stack) {
-        this.setSuccess(true);
+    public DispenserBehavior.Result dispenseSilently(BlockPointer pointer, ItemStack stack) {
         ServerWorld world = pointer.world();
         BlockPos frontBlockPos = pointer.pos().offset(pointer.state().get(DispenserBlock.FACING));
 
@@ -70,14 +70,19 @@ public class FeedMooshroomDispenserBehavior extends FallibleItemDispenserBehavio
 
                         // remove a flower and return stack
                         stack.decrement(1);
-                        return stack;
+                        return DispenserBehavior.Result.consume(stack);
                     }
                 }
             }
         }
 
         // fail to dispense
-        this.setSuccess(false);
-        return stack;
+        return DispenserBehavior.Result.fail();
+    }
+
+
+    @Override
+    public MapCodec<FeedMooshroomDispenserBehavior> getCodec() {
+        return MapCodec.unit(this);
     }
 }

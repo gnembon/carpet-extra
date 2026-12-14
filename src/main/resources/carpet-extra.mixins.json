@@ -20,17 +20,12 @@
     "BlockItemMixin_accurateBlockPlacement",
     "HopperMinecartEntity_transferItemsOutFeatureMixin",
     "SpongeBlockMixin",
-    "DropperBlock_craftingMixin",
+    "DispenserBlock_craftingMixin",
     "DispenserBlockEntity_craftingMixin",
 
     "DispenserBlock_GetCustomBehaviorMixin",
-    "DispenserBehaviorChestMixin",
-    "DispenserBehaviorGlowstoneMixin",
-    "DispenserBehaviorCarvedPumpkinMixin",
-    "DispenserBehaviorMobHeadMixin",
     "MooshroomEntity_StatusEffectAccessorMixin",
     "FlowerPotBlock_ContentAccessorMixin",
-    "BoatItemAccessorMixin",
     "SculkCatalystMixin",
     "BlockTransformerComponent_allowNullPlayerMixin",
 

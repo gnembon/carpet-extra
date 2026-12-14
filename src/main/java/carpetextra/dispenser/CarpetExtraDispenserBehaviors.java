@@ -1,7 +1,5 @@
 package carpetextra.dispenser;
 
-import java.util.Map;
-
 import carpetextra.CarpetExtraSettings;
 import carpetextra.dispenser.behaviors.BlazePowderDispenserBehavior;
 import carpetextra.dispenser.behaviors.CarvePumpkinDispenserBehavior;
@@ -93,7 +91,7 @@ public class CarpetExtraDispenserBehaviors {
     // this checks conditions such as the item and certain block or entity being in front of the dispenser to decide which rule to return
     // if the conditions for the rule match, it returns the instance of the dispenser behavior
     // returns null to fallback to vanilla (or another mod's) behavior for the given item
-    public static DispenserBehavior getCustomDispenserBehavior(ServerWorld world, BlockPos pos, BlockPointer pointer, DispenserBlockEntity dispenserBlockEntity, ItemStack stack, Map<Item, DispenserBehavior> VANILLA_BEHAVIORS) {
+    public static DispenserBehavior getCustomDispenserBehavior(ServerWorld world, BlockPos pos, BlockPointer pointer, DispenserBlockEntity dispenserBlockEntity, ItemStack stack) {
         Item item = stack.getItem();
         Direction dispenserFacing = pointer.state().get(DispenserBlock.FACING);
         BlockPos frontBlockPos = pos.offset(dispenserFacing);

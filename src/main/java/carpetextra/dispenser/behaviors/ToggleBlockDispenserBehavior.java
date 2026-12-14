@@ -6,7 +6,8 @@ import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.DispenserBlock;
-import net.minecraft.block.dispenser.FallibleItemDispenserBehavior;
+import net.minecraft.block.dispenser.DispenserBehavior;
+import com.mojang.serialization.MapCodec;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.hit.BlockHitResult;
@@ -15,7 +16,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 
-public class ToggleBlockDispenserBehavior extends FallibleItemDispenserBehavior {
+public class ToggleBlockDispenserBehavior implements DispenserBehavior {
     public static final Set<Block> TOGGLEABLE_BLOCKS = Set.of(
         Blocks.OAK_BUTTON,
         Blocks.SPRUCE_BUTTON,
@@ -42,8 +43,7 @@ public class ToggleBlockDispenserBehavior extends FallibleItemDispenserBehavior 
     );
 
     @Override
-    protected ItemStack dispenseSilently(BlockPointer pointer, ItemStack stack) {
-        this.setSuccess(true);
+    public DispenserBehavior.Result dispenseSilently(BlockPointer pointer, ItemStack stack) {
         ServerWorld world = pointer.world();
         Direction dispenserFacing = pointer.state().get(DispenserBlock.FACING);
         BlockPos frontBlockPos = pointer.pos().offset(dispenserFacing);
@@ -55,12 +55,17 @@ public class ToggleBlockDispenserBehavior extends FallibleItemDispenserBehavior 
 
             // use on block, test if successful
             if (frontBlockState.onUse(world, null, hitResult).isAccepted()) {
-                return stack;
+                return DispenserBehavior.Result.consume(stack);
             }
         }
 
         // fail to dispense
-        this.setSuccess(false);
-        return stack;
+        return DispenserBehavior.Result.fail();
+    }
+
+
+    @Override
+    public MapCodec<ToggleBlockDispenserBehavior> getCodec() {
+        return MapCodec.unit(this);
     }
 }
